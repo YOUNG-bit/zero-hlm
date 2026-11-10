@@ -1,0 +1,1 @@
+document.querySelectorAll('[data-zoom-preview]').forEach(b=>b.addEventListener('click',()=>document.querySelector('.zoom-dialog').showModal()));new IntersectionObserver(([e])=>document.querySelector('.zoom-dock').classList.toggle('visible',!e.isIntersecting),{threshold:0}).observe(document.querySelector('.zoom-invite'));
