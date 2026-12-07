@@ -3,24 +3,19 @@ document.querySelector('.nav-links a[href="#citation"]')?.addEventListener('clic
   history.replaceState(null, '', '#citation');
   document.querySelector('#citation').scrollIntoView({behavior: 'instant', block: 'start'});
 });
-(async () => {
+(() => {
   if ('serviceWorker' in navigator && window.isSecureContext) {
     try {
-      await Promise.race([
-        (async () => {
-          await navigator.serviceWorker.register('./media-range-sw.js', {updateViaCache:'none'});
-          if (!navigator.serviceWorker.controller) await new Promise(resolve => {
-            navigator.serviceWorker.addEventListener('controllerchange', resolve, {once:true});
-            if (navigator.serviceWorker.controller) resolve();
-          });
-        })(),
-        new Promise(resolve => setTimeout(resolve, 4000))
-      ]);
+      // Native video streaming can start while the range fallback installs.
+      navigator.serviceWorker.register('./media-range-sw.js', {updateViaCache:'none'})
+        .catch(error => console.warn('Media range compatibility unavailable:', error.message));
     } catch (error) { console.warn('Media range compatibility unavailable:', error.message); }
   }
-  for (const src of ['./app.js?v=viewport-loading-20261023','./abstract-highlight.js?v=viewport-loading-20261023','./deployment.js?v=compact-20261029','./gap-study.js?v=loading-v6','./research.js?v=viewport-loading-20261023']) {
-    await new Promise((resolve,reject) => {
-      const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.body.append(script);
-    });
+  for (const src of ['./app.js?v=visible-pixel-20261207','./abstract-highlight.js?v=visible-pixel-20261207','./deployment.js?v=visible-pixel-20261207','./gap-study.js?v=loading-v6','./research.js?v=visible-pixel-20261207']) {
+    const script = document.createElement('script');
+    // Fetch in parallel, preserving execution order for shared app helpers.
+    script.async = false;
+    script.src = src;
+    document.body.append(script);
   }
 })();

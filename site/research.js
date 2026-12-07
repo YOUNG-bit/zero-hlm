@@ -524,7 +524,7 @@
     if (rect.width <= 0 || rect.height <= 0) return false;
     const width = Math.min(rect.right, innerWidth) - Math.max(rect.left, 0);
     const height = Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0);
-    return width > 40 && height > 40;
+    return width > 0 && height > 0;
   }
 
   function setupHasVisibleTile(setup) {

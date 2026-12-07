@@ -67,15 +67,14 @@ function requestVideoPlay(video) {
     throw error;
   });
 }
-function isAutoplayVisible(el, minRatio = 0.35) {
+function isAutoplayVisible(el) {
   if (!el) return false;
   const rect = el.getBoundingClientRect();
   const viewportHeight = innerHeight || document.documentElement.clientHeight;
   const viewportWidth = innerWidth || document.documentElement.clientWidth;
   const visibleWidth = Math.max(0, Math.min(rect.right, viewportWidth) - Math.max(rect.left, 0));
   const visibleHeight = Math.max(0, Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0));
-  const area = Math.max(1, Math.min(rect.width, viewportWidth) * Math.min(rect.height, viewportHeight));
-  return visibleWidth * visibleHeight / area >= minRatio;
+  return visibleWidth > 0 && visibleHeight > 0;
 }
 function ignoreAbort(err) { return err?.name === 'AbortError'; }
 function safeRequestVideoPlay(video, onError) {
@@ -266,7 +265,7 @@ function pauseMethodForViewport() {
 }
 function updateMethodViewportState(force = false) {
   if (!methodVideo) return;
-  const visible = isPagePlayable() && isAutoplayVisible(methodVideo, 0.35);
+  const visible = isPagePlayable() && isAutoplayVisible(methodVideo);
   if (!force && visible === methodInView) return;
   const wasInView = methodInView;
   methodInView = visible;
@@ -299,7 +298,7 @@ if (methodVideo) {
   methodVideo.addEventListener('ended', advanceMethodStep);
   methodVideo.addEventListener('error', () => { clearVideoLoading(methodVideo); if (methodError) methodError.hidden = false; setMethodToggle(true); });
   methodVideo.addEventListener('loadeddata', () => { if (methodError) methodError.hidden = true; });
-  new IntersectionObserver(() => updateMethodViewportState(), {threshold:[0,0.08,0.35,0.6,1]}).observe(methodVideo);
+  new IntersectionObserver(() => updateMethodViewportState(), {threshold:0}).observe(methodVideo);
   addEventListener('scroll', () => updateMethodViewportState(), {passive: true});
   addEventListener('resize', () => updateMethodViewportState());
 }
@@ -471,7 +470,7 @@ function updateDataCardVisibility(card, visible, force = false) {
 function updateDataViewportState(force = false) {
   let visibleCount = 0;
   dataCards.forEach(card => {
-    const visible = isPagePlayable() && isAutoplayVisible(card, 0.45);
+    const visible = isPagePlayable() && isAutoplayVisible(card.querySelector('.data-video'));
     if (visible) visibleCount += 1;
     updateDataCardVisibility(card, visible, force);
   });
@@ -523,9 +522,9 @@ dataVideos().forEach(video => {
 });
 if (dataLayout) {
   const dataObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => updateDataCardVisibility(entry.target, isPagePlayable() && isAutoplayVisible(entry.target, 0.45)));
-  }, {threshold:[0,0.08,0.25,0.45,0.65,1]});
-  dataCards.forEach(card => dataObserver.observe(card));
+    entries.forEach(entry => updateDataCardVisibility(entry.target.closest('.data-card'), isPagePlayable() && isAutoplayVisible(entry.target)));
+  }, {threshold:0});
+  dataCards.forEach(card => { const video = card.querySelector('.data-video'); if (video) dataObserver.observe(video); });
   addEventListener('scroll', () => updateDataViewportState(), {passive: true});
   addEventListener('resize', () => updateDataViewportState());
   dataPanel?.addEventListener('scroll', () => updateDataViewportState(), {passive: true});

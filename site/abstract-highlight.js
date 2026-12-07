@@ -6,7 +6,7 @@
   setupVideoLoading(video);
 
   function update() {
-    const visible = !document.hidden && isAutoplayVisible(video, 0.55);
+    const visible = !document.hidden && isAutoplayVisible(video);
     const entered = visible && !inView;
     inView = visible;
     if (!visible) {
@@ -24,12 +24,12 @@
   }
 
   video.addEventListener('play', () => {
-    if (document.hidden || !isAutoplayVisible(video, 0.55)) stopVideo(video);
+    if (document.hidden || !isAutoplayVisible(video)) stopVideo(video);
     else showVideoLoading(video);
   });
   video.addEventListener('error', () => { error.hidden = false; });
   video.addEventListener('loadeddata', () => { error.hidden = true; });
-  new IntersectionObserver(update, {threshold: [0, 0.55, 1]}).observe(video);
+  new IntersectionObserver(update, {threshold: 0}).observe(video);
   document.addEventListener('visibilitychange', update);
   addEventListener('scroll', update, {passive: true});
   addEventListener('resize', update);

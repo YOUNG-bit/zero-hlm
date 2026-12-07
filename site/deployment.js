@@ -1026,12 +1026,7 @@
       pauseTask(article);
       return;
     }
-    const rect = (article.querySelector('.deployment-main') || article).getBoundingClientRect();
-    const vh = innerHeight || document.documentElement.clientHeight;
-    const vw = innerWidth || document.documentElement.clientWidth;
-    const visibleWidth = Math.max(0, Math.min(rect.right, vw) - Math.max(rect.left, 0));
-    const visibleHeight = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
-    const visible = visibleWidth * visibleHeight / Math.max(1, Math.min(rect.width, vw) * Math.min(rect.height, vh)) >= 0.32;
+    const visible = activeVideos(article).some(video => isAutoplayVisible(video));
     if (visible === taskState.inView && !force) return;
     taskState.inView = visible;
     if (visible) setActiveTaskNav(taskState.task.navTaskId || article.dataset.taskId);
@@ -1046,10 +1041,7 @@
       pauseFeature(article);
       return;
     }
-    const rect = article.querySelector('.deployment-featured-media').getBoundingClientRect();
-    const vh = innerHeight || document.documentElement.clientHeight;
-    const visibleHeight = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0));
-    const visible = visibleHeight / Math.max(1, rect.height) >= 0.34;
+    const visible = isAutoplayVisible(article.querySelector('video'));
     if (visible === featureState.inView && !force) return;
     featureState.inView = visible;
     if (visible) setActiveTaskNav(article.dataset.taskId);
@@ -1104,13 +1096,13 @@
       }
     });
     const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => updateViewport(entry.target));
-    }, {threshold: [0, .08, .32, .55, .85, 1]});
-    articles.forEach(article => observer.observe(article));
+      entries.forEach(entry => updateViewport(entry.target.closest('.deployment-task')));
+    }, {threshold: 0});
+    articles.forEach(article => activeVideos(article).forEach(video => observer.observe(video)));
     const featureObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => updateFeaturedViewport(entry.target));
-    }, {threshold: [0, .1, .34, .6, 1]});
-    featureArticles.forEach(article => featureObserver.observe(article));
+      entries.forEach(entry => updateFeaturedViewport(entry.target.closest('.deployment-featured')));
+    }, {threshold: 0});
+    featureArticles.forEach(article => featureObserver.observe(article.querySelector('video')));
     if (articles[0]) setActiveTaskNav(articles[0].dataset.taskId);
     taskNavLinks.forEach(link => link.addEventListener('click', () => {
       const target = (link.getAttribute('href') || '').replace('#deployment-', '');
