@@ -6,7 +6,6 @@
   const loading = shell.querySelector('.project-demo-loading');
   const error = shell.querySelector('.project-demo-error');
   const cover = shell.querySelector('.project-demo-poster');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let inView = false;
   let failed = false;
   let pending = false;
@@ -77,10 +76,15 @@
     const rect = shell.getBoundingClientRect();
     const visible = !document.hidden && (document.fullscreenElement === video ||
       (rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight));
+    if (!document.hidden && rect.height > 0 && rect.bottom > -400 && rect.top < innerHeight + 400 && !video.getAttribute('src')) {
+      video.preload = 'auto';
+      video.src = video.dataset.src;
+      video.load();
+    }
     if (visible === inView) return;
     inView = visible;
     if (!visible) pause();
-    else if (!reducedMotion.matches && !failed) play();
+    else if (!failed) play();
   }
   document.addEventListener('visibilitychange', updateVisibility);
   document.addEventListener('fullscreenchange', updateVisibility);

@@ -75,3 +75,51 @@ test('real-world demos start on one visible video pixel and pause after exiting'
   context.updateViewport(article);
   assert.equal(pauses, 1);
 });
+
+test('method and dataset autoplay remain enabled when decorative motion is reduced', async () => {
+  let plays = 0;
+  const context = {
+    methodVideo: {paused: false}, isPagePlayable: () => true,
+    reduceMotion: {matches: true}, methodInView: true, methodUserPaused: false,
+    methodSeeking: false, methodError: null, safeEnsureAndPlay: async () => {plays++;},
+    setMethodToggle() {}, dataLayout: {}, dataUserPaused: false,
+    dataPlayableVideos: () => ['visible clip'], playDataTask: async () => {plays++;},
+  };
+  vm.createContext(context);
+  vm.runInContext(namedFunction('app.js', 'playVisibleMethod') + '\n' + namedFunction('app.js', 'playVisibleData'), context);
+  context.playVisibleMethod();
+  await context.playVisibleData();
+  assert.equal(plays, 2);
+});
+
+test('real-world comparison autoplay is not disabled by reduced decorative motion', () => {
+  let plays = 0;
+  const context = {
+    taskStates: new Map([['task-a', {task: {}, inView: false, userPaused: false}]]),
+    document: {hidden: false}, activeVideos: () => [{}], isAutoplayVisible: () => true,
+    reduceMotion: {matches: true}, setActiveTaskNav() {}, requestBatchPlay() {plays++;}, pauseTask() {},
+  };
+  vm.createContext(context);
+  vm.runInContext(namedFunction('deployment.js', 'updateViewport'), context);
+  context.updateViewport({dataset: {taskId: 'task-a'}});
+  assert.equal(plays, 1);
+});
+
+test('nearby media buffers automatically without reloading an existing source or resetting its seek', () => {
+  const prepare = vm.runInNewContext(`(${namedFunction('app.js', 'prepareVideo')})`);
+  let loads = 0;
+  const video = {
+    dataset: {src: 'clip.mp4'}, currentTime: 12, preload: 'none', muted: false, playsInline: false,
+    getAttribute() {return this.src;}, load() {loads++;},
+  };
+  prepare(video);
+  prepare(video);
+  assert.equal(loads, 1);
+  assert.equal(video.currentTime, 12);
+  assert.equal(video.preload, 'auto');
+  assert.equal(video.muted, true);
+  assert.equal(video.playsInline, true);
+  assert.equal(video.src, 'clip.mp4');
+  prepare(null);
+  prepare({dataset: {}});
+});

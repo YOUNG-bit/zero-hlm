@@ -559,7 +559,7 @@
           video.preload = 'auto';
           video.load();
         }
-        if ((entered && !reducedMotion.matches) || selectedVideo === video) {
+        if (entered || selectedVideo === video) {
           if (video.ended || (selectedVideo === video && video.readyState >= 1)) video.currentTime = 0;
           setVideoLoading(shell, video.readyState < 3);
           video.play().catch(() => setVideoLoading(shell, false));
@@ -618,6 +618,7 @@
       players.push({panel, video, shell, inView: false});
       panels.append(panel);
       nav.append(tab);
+      watchVideoPreload(video);
       observer?.observe(video);
       tab.addEventListener('click', () => {
         pauseHiddenMedia(panels);

@@ -4,6 +4,7 @@
   const error = video.parentElement.querySelector('.abstract-highlight-error');
   let inView = false;
   setupVideoLoading(video);
+  watchVideoPreload(video);
 
   function update() {
     const visible = !document.hidden && isAutoplayVisible(video);
@@ -13,12 +14,8 @@
       stopVideo(video);
       return;
     }
-    if (!video.getAttribute('src')) {
-      video.src = video.dataset.src;
-      video.preload = 'metadata';
-      video.load();
-    }
-    if (entered && !reduceMotion.matches && !video.error) {
+    prepareVideo(video);
+    if (entered && !video.error) {
       safeRequestVideoPlay(video);
     }
   }
@@ -33,8 +30,5 @@
   document.addEventListener('visibilitychange', update);
   addEventListener('scroll', update, {passive: true});
   addEventListener('resize', update);
-  reduceMotion.addEventListener('change', () => {
-    if (reduceMotion.matches) stopVideo(video);
-  });
   update();
 })();

@@ -81,9 +81,27 @@ function safeRequestVideoPlay(video, onError) {
   return requestVideoPlay(video).catch(err => { if (!ignoreAbort(err)) onError?.(err); });
 }
 function isPagePlayable() { return !document.hidden; }
+function prepareVideo(video) {
+  if (!video?.dataset.src) return;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  if (!video.getAttribute('src')) {
+    video.src = video.dataset.src;
+    video.load();
+  }
+}
+// Buffer only videos approaching the viewport, before playback is requested.
+const videoPreloadObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting && !document.hidden) prepareVideo(entry.target);
+  });
+}, {rootMargin: '400px 0px', threshold: 0});
+function watchVideoPreload(video) { if (video) videoPreloadObserver.observe(video); }
+
 function safeEnsureAndPlay(video, onError) {
   if (!video) return Promise.resolve();
-  if (video.dataset.src && !video.getAttribute('src')) { video.src = video.dataset.src; video.load(); }
+  prepareVideo(video);
   return safeRequestVideoPlay(video, onError);
 }
 const pendingVideoSeeks = new WeakMap();
@@ -239,7 +257,7 @@ function loadMethodStep(tab, autoplay = true) {
     }
   }
   setMethodTimeDisplay(0);
-  if (autoplay && isPagePlayable() && !reduceMotion.matches && methodInView) {
+  if (autoplay && isPagePlayable() && methodInView) {
     methodUserPaused = false;
     safeEnsureAndPlay(methodVideo, () => { if (methodError) methodError.hidden = false; setMethodToggle(true); })
       .then(() => { if (!methodVideo.paused) setMethodToggle(false); });
@@ -247,13 +265,13 @@ function loadMethodStep(tab, autoplay = true) {
 }
 function advanceMethodStep() {
   setMethodToggle(true);
-  if (methodSeeking || methodUserPaused || !methodInView || !isPagePlayable() || reduceMotion.matches) return;
+  if (methodSeeking || methodUserPaused || !methodInView || !isPagePlayable()) return;
   const activeIndex = methodTabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
   const nextTab = activeIndex >= 0 ? methodTabs[(activeIndex + 1) % methodTabs.length] : null;
   if (nextTab) loadMethodStep(nextTab);
 }
 function playVisibleMethod() {
-  if (!methodVideo || !isPagePlayable() || reduceMotion.matches || !methodInView || methodUserPaused || methodSeeking) return;
+  if (!methodVideo || !isPagePlayable() || !methodInView || methodUserPaused || methodSeeking) return;
   if (methodError) methodError.hidden = true;
   safeEnsureAndPlay(methodVideo, () => { if (methodError) methodError.hidden = false; setMethodToggle(true); })
     .then(() => { if (!methodVideo.paused) setMethodToggle(false); });
@@ -285,6 +303,7 @@ methodTabs.forEach((tab, index) => {
   });
 });
 if (methodVideo) {
+  watchVideoPreload(methodVideo);
   methodVideo.addEventListener('loadedmetadata', () => { if (!methodSeeking && methodCommittedSeekTime === null) setMethodTimeDisplay(methodVideo.currentTime || 0); });
   methodVideo.addEventListener('timeupdate', () => {
     const displayTime = methodCommittedSeekTime !== null && Math.abs((methodVideo.currentTime || 0) - methodCommittedSeekTime) > 0.2 ? methodCommittedSeekTime : methodVideo.currentTime || 0;
@@ -420,12 +439,12 @@ function applyDataTask(taskId, autoplay = false) {
   if (dataReplayAll) dataReplayAll.disabled = !hasMedia;
   dataCards.forEach(card => { const replay = card.querySelector('.data-replay'); if (replay) replay.disabled = !card.classList.contains('has-media'); });
   setDataStatus(hasMedia ? `${task.label}: ${readyCount} episodes ready.` : 'Waiting for dataset clips.');
-  if (autoplay && hasMedia && isPagePlayable() && !reduceMotion.matches) {
+  if (autoplay && hasMedia && isPagePlayable()) {
     dataUserPaused = false;
     playVisibleData();
   }
 }
-function ensureDataVideo(video) { if (video?.dataset.src && !video.getAttribute('src')) { video.src = video.dataset.src; video.load(); } }
+function ensureDataVideo(video) { prepareVideo(video); }
 function playDataVideo(video, message = 'Press Play to retry dataset clips.') {
   const expectedSrc = video.dataset.src || '';
   const error = video.closest('.data-card')?.querySelector('.data-error');
@@ -453,7 +472,7 @@ function playDataTask(reset = false, videos = dataVideos().filter(video => video
   });
 }
 function playVisibleData() {
-  if (!dataLayout || !isPagePlayable() || reduceMotion.matches || dataUserPaused) return Promise.resolve([]);
+  if (!dataLayout || !isPagePlayable() || dataUserPaused) return Promise.resolve([]);
   return playDataTask(false, dataPlayableVideos());
 }
 function updateDataCardVisibility(card, visible, force = false) {
@@ -509,6 +528,7 @@ dataCards.forEach(card => card.querySelector('.data-replay')?.addEventListener('
 }));
 
 dataVideos().forEach(video => {
+  watchVideoPreload(video);
   video.addEventListener('error', () => {
     const error = video.closest('.data-card')?.querySelector('.data-error');
     if (error) error.hidden = false;

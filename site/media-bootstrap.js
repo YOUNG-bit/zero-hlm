@@ -11,7 +11,7 @@ document.querySelector('.nav-links a[href="#citation"]')?.addEventListener('clic
         .catch(error => console.warn('Media range compatibility unavailable:', error.message));
     } catch (error) { console.warn('Media range compatibility unavailable:', error.message); }
   }
-  for (const src of ['./app.js?v=visible-pixel-20261207','./abstract-highlight.js?v=visible-pixel-20261207','./deployment.js?v=visible-pixel-20261207','./gap-study.js?v=loading-v6','./research.js?v=visible-pixel-20261207']) {
+  for (const src of ['./app.js?v=autoplay-20261208','./abstract-highlight.js?v=autoplay-20261208','./deployment.js?v=autoplay-20261208','./gap-study.js?v=loading-v6','./research.js?v=autoplay-20261208']) {
     const script = document.createElement('script');
     // Fetch in parallel, preserving execution order for shared app helpers.
     script.async = false;

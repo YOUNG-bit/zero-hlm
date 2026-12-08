@@ -3,7 +3,6 @@
   const host = document.querySelector('#deployment-tasks');
   if (!layout || !host) return;
 
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const readyToPlay = typeof HTMLMediaElement === 'undefined' ? 3 : (HTMLMediaElement.HAVE_FUTURE_DATA || 3);
   const manifestUrl = layout.dataset.manifest || './media/deployment/manifest.json';
   const state = new WeakMap();
@@ -530,7 +529,7 @@
   function requestBatchPlay(article, reset = false, fromViewport = false) {
     const taskState = taskStates.get(article.dataset.taskId);
     const videos = batchVideos(article, reset);
-    if (!videos.length || document.hidden || (fromViewport && reduceMotion.matches)) return;
+    if (!videos.length || document.hidden) return;
     if (taskState) {
       taskState.batchToken = (taskState.batchToken || 0) + 1;
       taskState.pendingPlay = true;
@@ -672,7 +671,7 @@
     const ready = activeVideos(article).length;
     article.querySelector('.deployment-pair-status').textContent = ready ? `${ready}/${single ? 1 : 2} ${single ? 'video' : 'videos'} ready` : 'Deployment videos pending';
     setTaskToggle(article);
-    if (autoplay && taskState?.inView && !taskState.userPaused && !reduceMotion.matches) requestBatchPlay(article, false, true);
+    if (autoplay && taskState?.inView && !taskState.userPaused) requestBatchPlay(article, false, true);
   }
 
   function playTask(article, reset = false, fromViewport = false) {
@@ -748,6 +747,7 @@
   }
 
   function setupVideo(video) {
+    watchVideoPreload(video);
     state.set(video, {seeking: false, resumeAfterSeek: false, seekCommitted: null, playRequested: false, token: 0, expectedSrc: '', waitingForPartner: false, suspendedForPartner: false, manualStop: false});
     const container = video.closest('.deployment-side,.deployment-featured');
     const seek = container.querySelector('.deployment-seek');
@@ -966,7 +966,7 @@
   function playFeature(article, reset = false, fromViewport = false) {
     const video = article.querySelector('video');
     const featureState = featureStates.get(article.dataset.featureId);
-    if (!video?.dataset.src || !featureState || document.hidden || (fromViewport && reduceMotion.matches)) return;
+    if (!video?.dataset.src || !featureState || document.hidden) return;
     if (reset) {
       try { video.currentTime = 0; } catch {}
       updateFeatureStats(video, false, 0);
@@ -1030,7 +1030,7 @@
     if (visible === taskState.inView && !force) return;
     taskState.inView = visible;
     if (visible) setActiveTaskNav(taskState.task.navTaskId || article.dataset.taskId);
-    if (visible && !taskState.userPaused && !reduceMotion.matches) requestBatchPlay(article, false, true);
+    if (visible && !taskState.userPaused) requestBatchPlay(article, false, true);
     if (!visible) pauseTask(article);
   }
 
@@ -1045,7 +1045,7 @@
     if (visible === featureState.inView && !force) return;
     featureState.inView = visible;
     if (visible) setActiveTaskNav(article.dataset.taskId);
-    if (visible && !featureState.userPaused && !reduceMotion.matches) playFeature(article, false, true);
+    if (visible && !featureState.userPaused) playFeature(article, false, true);
     if (!visible) pauseFeature(article);
   }
 
